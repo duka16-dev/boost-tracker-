@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOOST — Luka Vranic (U18 AAA Monitor)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* Theme Variables: Default is Boost Orange Monitor UI */
+    :root,
+    [data-theme="orange"] {
+      --bg-outer: #C8451C;
+      --monitor-bg: #E55A2B;
+      --monitor-grad: radial-gradient(circle at 50% 35%, #F26E3E 0%, #E25424 62%, #C9441A 100%);
+      --panel-bg: rgba(88, 26, 8, 0.34);
+      --panel-border: rgba(255, 214, 194, 0.24);
+      --text-main: #FFF7F2;
+      --text-muted: rgba(255, 232, 220, 0.82);
+      --accent: #95EE2E;
+      --accent-ink: #1C2908;
+      --ring-glow: rgba(149, 238, 46, 0.45);
+      --ring-bg: rgba(255, 255, 255, 0.14);
+      --radar-bg: rgba(52, 14, 4, 0.72);
+      --radar-grid: rgba(255, 226, 210, 0.22);
+      --drawer-bg: rgba(74, 21, 6, 0.46);
+      --input-bg: rgba(46, 12, 3, 0.55);
+      --chip-bg: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Theme 2: Soft Plum & Cream (inspired by second reference image) */
+    [data-theme="plum"] {
+      --bg-outer: #D7C8D2;
+      --monitor-bg: #EFE7EC;
+      --monitor-grad: radial-gradient(circle at 50% 25%, #FAF6F8 0%, #EFE6EC 65%, #DFD0DA 100%);
+      --panel-bg: rgba(255, 255, 255, 0.82);
+      --panel-border: rgba(126, 90, 122, 0.22);
+      --text-main: #2F232E;
+      --text-muted: #6C586A;
+      --accent: #7A4E76;
+      --accent-ink: #FFFFFF;
+      --ring-glow: rgba(122, 78, 118, 0.28);
+      --ring-bg: rgba(122, 78, 118, 0.15);
+      --radar-bg: #FAF6F9;
+      --radar-grid: rgba(122, 78, 118, 0.22);
+      --drawer-bg: rgba(255, 255, 255, 0.78);
+      --input-bg: #FFFFFF;
+      --chip-bg: rgba(122, 78, 118, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .monitor-shell {
+      min-height: 100vh;
+      width: 100%;
+      background: var(--monitor-grad);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .boost-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    .boost-drawer {
+      background: var(--drawer-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .boost-input {
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      border-radius: 10px;
+    }
+    .boost-input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.75;
+    }
+
+    .boost-accent-btn {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 800;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .boost-accent-btn:hover { filter: brightness(1.06); }
+    .boost-accent-btn:active { transform: scale(0.98); }
+
+    /* Custom range sliders */
+    input[type="range"].boost-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ring-bg);
+      outline: none;
+    }
+    input[type="range"].boost-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--monitor-bg);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .ring-halo {
+      box-shadow: 0 0 42px var(--ring-glow), inset 0 0 26px var(--ring-glow);
+    }
+
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+      18% { opacity: 1; transform: translateY(0) scale(1); }
+      85% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-8px) scale(0.98); }
+    }
+    .toast-anim {
+      animation: toastPop 1.8s ease forwards;
+    }
+
+    /* Duolingo-inspired circular avatar frame */
+    .duo-avatar-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid var(--accent);
+      background: var(--radar-bg);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .duo-avatar-btn:hover {
+      transform: translateY(-1px);
+    }
+    .duo-avatar-btn[data-ring="gold"] {
+      border-color: #FACC15;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35), 0 3px 0 rgba(0, 0, 0, 0.28);
+    }
+    .duo-avatar-btn[data-ring="ice"] {
+      border-color: #38BDF8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 3px 0 rgba(0, 0, 0, 0.28);
+    }
+    .duo-avatar-btn[data-ring="flame"] {
+      border-color: #FB7185;
+      box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35), 0 3px 0 rgba(0, 0, 0, 0.28);
+    }
+  </style>
+</head>
+<body data-theme="orange">
+  <div class="monitor-shell">
+    <!-- Top BOOST Header Bar -->
+    <header class="border-b border-[var(--panel-border)] px-4 py-3 lg:px-7">
+      <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-1 items-center gap-4">
+          <span class="text-4xl font-black leading-none tracking-tight sm:text-5xl" style="color: var(--accent);">BOOST</span>
+          <button
+            id="avatarTriggerBtn"
+            type="button"
+            data-ring="accent"
+            aria-label="Customize profile avatar"
+            title="Customize profile avatar"
+            class="duo-avatar-btn shrink-0 cursor-pointer overflow-hidden"
+          >
+            <span id="avatarContent" class="flex h-full w-full items-center justify-center rounded-full text-2xl">🏒</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Streak & XP -->
+          <div class="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-extrabold" style="background: var(--chip-bg);">
+            <span>🔥 <span id="hdrStreak">0</span>d</span>
+            <span class="opacity-40">|</span>
+            <span>⚡ <span id="hdrXp">0</span> XP</span>
+            <span class="opacity-40">|</span>
+            <span>LVL <span id="hdrLevel">1</span></span>
+          </div>
+
+          <!-- Colorway Toggle -->
+          <button id="themeToggleBtn" type="button" class="rounded-xl border border-[var(--panel-border)] px-3 py-1.5 text-xs font-bold transition hover:opacity-90" style="background: var(--chip-bg);">
+            Theme: <span id="themeLabel">Boost Orange</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Overview Schedule Strip -->
+      <div class="mx-auto mt-2.5 flex max-w-[1600px] items-center gap-2 overflow-x-auto pb-0.5 text-xs" id="headerScheduleStrip"></div>
+    </header>
+
+    <!-- Lightweight Avatar Customizer Popover / Modal -->
+    <div id="avatarModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+      <div class="boost-drawer w-full max-w-md space-y-4 p-5" role="dialog" aria-modal="true" aria-labelledby="avatarModalTitle">
+        <div class="flex items-center justify-between border-b border-[var(--panel-border)] pb-2.5">
+          <h2 id="avatarModalTitle" class="text-sm font-black uppercase tracking-wider">Profile Avatar</h2>
+          <button id="closeAvatarModalBtn" type="button" class="rounded-lg px-2 py-1 text-xs font-bold" style="background: var(--chip-bg);">✕</button>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div id="avatarPreviewFrame" data-ring="accent" class="duo-avatar-btn h-16 w-16 shrink-0 overflow-hidden">
+            <span id="avatarPreviewContent" class="flex h-full w-full items-center justify-center rounded-full text-3xl">🏒</span>
+          </div>
+          <div class="space-y-1.5">
+            <label for="avatarFileInput" class="boost-accent-btn inline-block cursor-pointer rounded-xl px-3.5 py-2 text-xs">
+              Upload Photo
+            </label>
+            <input id="avatarFileInput" type="file" accept="image/*" class="hidden" />
+            <p class="text-[11px]" style="color: var(--text-muted);">Or pick a Duolingo-style badge &amp; border ring below.</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="mb-2 text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Preset Badges</div>
+          <div id="avatarPresetGrid" class="grid grid-cols-6 gap-2"></div>
+        </div>
+
+        <div>
+          <div class="mb-2 text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Border Ring</div>
+          <div class="flex flex-wrap gap-2" id="avatarRingGrid">
+            <button type="button" data-ring-choice="accent" class="rounded-xl border border-[var(--panel-border)] px-3 py-1.5 text-xs font-bold" style="background: var(--chip-bg);">Theme Accent</button>
+            <button type="button" data-ring-choice="gold" class="rounded-xl border border-yellow-400/60 px-3 py-1.5 text-xs font-bold" style="background: var(--chip-bg);">Gold Streak</button>
+            <button type="button" data-ring-choice="ice" class="rounded-xl border border-sky-400/60 px-3 py-1.5 text-xs font-bold" style="background: var(--chip-bg);">Rink Ice</button>
+            <button type="button" data-ring-choice="flame" class="rounded-xl border border-rose-400/60 px-3 py-1.5 text-xs font-bold" style="background: var(--chip-bg);">Flame</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Full-Screen Desktop Workspace -->
+    <main class="mx-auto w-full max-w-[1600px] flex-1 space-y-5 px-4 py-5 lg:px-7">
+      <!-- 3-Column Hero Section (Mirrors BOOST Monitor UI with Hexagon Radar Centerpiece) -->
+      <section class="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+        <!-- LEFT COLUMN: Daily Habits & Sliders -->
+        <div class="boost-panel flex flex-col justify-between p-4 sm:p-5 lg:col-span-3">
+          <div>
+            <div class="flex items-center justify-between border-b border-[var(--panel-border)] pb-2.5">
+              <div>
+                <h2 class="text-sm font-black uppercase tracking-wider">Daily Habits & Sliders</h2>
+                <p class="text-[11px]" style="color: var(--text-muted);">Live inputs update the radar</p>
+              </div>
+              <span id="habitsScorePill" class="rounded-lg px-2 py-0.5 text-xs font-extrabold" style="background: var(--accent); color: var(--accent-ink);">0%</span>
+            </div>
+
+            <div class="mt-4 space-y-3.5" id="slidersContainer">
+              <!-- On-Ice / Shooting -->
+              <div>
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="slIce">On-Ice / Shooting</label>
+                  <span id="valIce">70 min</span>
+                </div>
+                <input id="slIce" data-key="ice" type="range" min="0" max="150" step="5" class="boost-slider mt-1" />
+              </div>
+
+              <!-- SuperDeker -->
+              <div>
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="slDeker">SuperDeker Stickhandling</label>
+                  <span id="valDeker">20 min</span>
+                </div>
+                <input id="slDeker" data-key="deker" type="range" min="0" max="60" step="5" class="boost-slider mt-1" />
+              </div>
+
+              <!-- Strength -->
+              <div>
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="slStrength">Strength / Dryland</label>
+                  <span id="valStrength">45 min</span>
+                </div>
+                <input id="slStrength" data-key="strength" type="range" min="0" max="120" step="5" class="boost-slider mt-1" />
+              </div>
+
+              <!-- Nutrition Meals -->
+              <div>
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="slMeals">Nutrition Meals</label>
+                  <span id="valMeals">3 / 5</span>
+                </div>
+                <input id="slMeals" data-key="meals" type="range" min="0" max="6" step="1" class="boost-slider mt-1" />
+              </div>
+
+              <!-- Hydration -->
+              <div>
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="slHydration">Hydration</label>
+                  <span id="valHydration">2.4 L</span>
+                </div>
+                <input id="slHydration" data-key="hydration" type="range" min="0" max="4.5" step="0.2" class="boost-slider mt-1" />
+              </div>
+
+              <!-- Phone-Free Wind-Down -->
+              <div>
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="slWindDown">Phone-Free Wind-Down</label>
+                  <span id="valWindDown">30 min</span>
+                </div>
+                <input id="slWindDown" data-key="windDown" type="range" min="0" max="90" step="5" class="boost-slider mt-1" />
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex items-center justify-between border-t border-[var(--panel-border)] pt-3 text-[11px]" style="color: var(--text-muted);">
+            <span>Auto-saved locally</span>
+            <button id="syncSlidersBtn" type="button" class="underline font-bold" style="color: var(--accent);">Recalculate Radar</button>
+          </div>
+        </div>
+
+        <!-- CENTER COLUMN: Circular Glowing Ring + 6-Axis FIFA Hexagon Radar -->
+        <div class="boost-panel flex flex-col items-center justify-between p-4 sm:p-6 lg:col-span-6">
+          <div class="flex w-full flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-widest" style="color: var(--accent);">FIFA Hexagon Profile</span>
+              <h1 class="text-xl font-black tracking-tight sm:text-2xl">Luka's Hockey & Recovery Radar</h1>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span class="rounded-lg px-2.5 py-1" style="background: var(--chip-bg);">OVR <strong id="ovrScore">0.0</strong></span>
+              <span class="rounded-lg px-2.5 py-1" style="background: var(--chip-bg);">Δ <strong id="ovrDelta" style="color: var(--accent);">+0.0</strong></span>
+            </div>
+          </div>
+
+          <!-- Circular Glowing Ring Centerpiece -->
+          <div class="relative my-3 flex w-full max-w-[450px] items-center justify-center">
+            <div class="ring-halo flex aspect-square w-full max-w-[410px] items-center justify-center rounded-full border-[6px] p-3" style="border-color: var(--accent); background: var(--radar-bg);">
+              <svg id="radarSvg" viewBox="0 0 420 360" class="h-full w-full select-none overflow-visible"></svg>
+            </div>
+          </div>
+
+          <!-- Axis Click Inspection + Strongest/Lowest Pills -->
+          <div class="w-full space-y-2.5">
+            <div id="axisInspectBox" class="rounded-xl border border-[var(--panel-border)] px-3.5 py-2 text-center text-xs font-semibold" style="background: var(--chip-bg);">
+              Click or hover any hexagon axis to inspect Baseline vs. Current &amp; Δ.
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full px-3 py-1 font-bold" style="background: var(--chip-bg);">
+                  Strongest: <strong id="strongestPill" style="color: var(--accent);">—</strong>
+                </span>
+                <span class="rounded-full px-3 py-1 font-bold" style="background: var(--chip-bg);">
+                  Lowest: <strong id="lowestPill">—</strong>
+                </span>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-bold">
+                <label class="flex cursor-pointer items-center gap-1"><input id="toggleBase" type="checkbox" checked /> Base</label>
+                <label class="flex cursor-pointer items-center gap-1"><input id="toggleCurr" type="checkbox" checked /> Current</label>
+                <label class="flex cursor-pointer items-center gap-1"><input id="toggleDelta" type="checkbox" checked /> Δ</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Stacked Status Panels + Primary Log BOOST CTA -->
+        <div class="flex flex-col justify-between gap-4 lg:col-span-3">
+          <div class="space-y-3">
+            <!-- Gut Comfort -->
+            <div class="boost-panel p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Gut Comfort (Since Sept)</span>
+                <span id="statGutBadge" class="rounded-md px-2 py-0.5 text-xs font-black" style="background: var(--chip-bg);">3 / 5</span>
+              </div>
+              <div class="mt-2 h-2 w-full overflow-hidden rounded-full" style="background: var(--ring-bg);">
+                <div id="statGutBar" class="h-full rounded-full transition-all" style="width: 60%; background: var(--accent);"></div>
+              </div>
+              <p id="statGutNote" class="mt-1.5 text-[11px]" style="color: var(--text-muted);">Latest trigger: Mild bloating</p>
+            </div>
+
+            <!-- Sleep Hours -->
+            <div class="boost-panel p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Sleep Hours</span>
+                <span id="statSleepBadge" class="rounded-md px-2 py-0.5 text-xs font-black" style="background: var(--chip-bg);">7.0 h</span>
+              </div>
+              <div class="mt-2 h-2 w-full overflow-hidden rounded-full" style="background: var(--ring-bg);">
+                <div id="statSleepBar" class="h-full rounded-full transition-all" style="width: 78%; background: var(--accent);"></div>
+              </div>
+              <p class="mt-1.5 text-[11px]" style="color: var(--text-muted);">Target: 8.0–9.0 h for U18 AAA</p>
+            </div>
+
+            <!-- Phone-Off Before Bed -->
+            <div class="boost-panel p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Phone-Off Before Bed</span>
+                <span id="statPhoneBadge" class="rounded-md px-2 py-0.5 text-xs font-black" style="background: var(--chip-bg);">ON</span>
+              </div>
+              <p id="statPhoneNote" class="mt-1.5 text-[11px]" style="color: var(--text-muted);">7-day curfew hit rate: 57%</p>
+            </div>
+
+            <!-- XP Progress -->
+            <div class="boost-panel p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">XP Progress</span>
+                <span id="statXpPct" class="text-xs font-black" style="color: var(--accent);">0%</span>
+              </div>
+              <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full" style="background: var(--ring-bg);">
+                <div id="statXpBar" class="h-full rounded-full transition-all" style="width: 0%; background: var(--accent);"></div>
+              </div>
+              <p id="statXpSub" class="mt-1.5 text-[11px]" style="color: var(--text-muted);">0 / 150 XP to next level</p>
+            </div>
+          </div>
+
+          <!-- Prominent Action Button -->
+          <button id="completeBoostBtn" type="button" class="boost-accent-btn w-full rounded-2xl px-5 py-4 text-center text-sm font-black uppercase tracking-wider shadow-lg">
+            Complete Today's BOOST (+50 XP)
+          </button>
+        </div>
+      </section>
+
+      <!-- Interactive Detail Tabs / Drawers Below Hero -->
+      <section class="boost-drawer p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--panel-border)] pb-3">
+          <div role="tablist" aria-label="BOOST detail drawers" class="flex flex-wrap gap-2">
+            <button role="tab" data-drawer="schedule" aria-selected="true" class="drawer-tab boost-accent-btn rounded-xl px-4 py-2 text-xs">Overview Schedule</button>
+            <button role="tab" data-drawer="quests" aria-selected="false" class="drawer-tab rounded-xl border border-[var(--panel-border)] px-4 py-2 text-xs font-bold" style="background: var(--chip-bg);">Habits &amp; Quests</button>
+            <button role="tab" data-drawer="gut" aria-selected="false" class="drawer-tab rounded-xl border border-[var(--panel-border)] px-4 py-2 text-xs font-bold" style="background: var(--chip-bg);">Gut &amp; Sleep Log</button>
+            <button role="tab" data-drawer="radar" aria-selected="false" class="drawer-tab rounded-xl border border-[var(--panel-border)] px-4 py-2 text-xs font-bold" style="background: var(--chip-bg);">Radar &amp; Backup</button>
+          </div>
+          <span id="boostStatusMsg" class="text-xs font-semibold" style="color: var(--text-muted);">Ready</span>
+        </div>
+
+        <!-- Drawer 1: Overview Schedule -->
+        <div id="drawer-schedule" class="drawer-panel mt-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--panel-border)] px-3.5 py-2.5 text-xs" style="background: var(--chip-bg);">
+            <span>
+              <strong>Calendar Note:</strong> No U18 AAA events were found on the connected calendar for late Dec 2026–Jan 2027, so all weekly blocks below are editable (family events are excluded).
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="scheduleImportInput" class="cursor-pointer rounded-lg border border-[var(--panel-border)] px-2.5 py-1 font-bold" style="background: var(--panel-bg);">
+                Import ICS / CSV
+              </label>
+              <input id="scheduleImportInput" type="file" accept=".ics,.csv,text/calendar,text/csv" class="hidden" />
+              <button id="toggleQuickPasteBtn" type="button" class="rounded-lg border border-[var(--panel-border)] px-2.5 py-1 font-bold" style="background: var(--panel-bg);">
+                Quick Paste
+              </button>
+            </div>
+          </div>
+
+          <div id="schedulePasteBox" class="boost-panel hidden space-y-2 p-3">
+            <p class="text-[11px]" style="color: var(--text-muted);">One block per line: <code>Mon | 5:30 PM | U18 AAA Practice</code></p>
+            <textarea id="schedulePasteArea" rows="3" placeholder="Tue | 11:00 AM | Holiday Dryland Circuit&#10;Thu | 4:00 PM | SuperDeker + Shots" class="boost-input w-full p-2.5 text-xs"></textarea>
+            <div class="flex justify-end gap-2">
+              <button id="applyPasteScheduleBtn" type="button" class="boost-accent-btn rounded-xl px-3.5 py-1.5 text-xs">Import Lines</button>
+            </div>
+          </div>
+
+          <form id="addBlockForm" class="flex flex-wrap gap-2">
+            <select id="blkDay" class="boost-input px-3 py-2 text-xs font-bold">
+              <option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option>
+            </select>
+            <input id="blkTime" type="text" placeholder="Time (e.g. 5:30 PM)" class="boost-input w-36 px-3 py-2 text-xs" />
+            <input id="blkTitle" type="text" required placeholder="U18 AAA Ice / Recovery / Mobility..." class="boost-input min-w-[200px] flex-1 px-3 py-2 text-xs" />
+            <button type="submit" class="boost-accent-btn rounded-xl px-4 py-2 text-xs">Add Block</button>
+          </form>
+
+          <div id="scheduleGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7"></div>
+        </div>
+
+        <!-- Drawer 2: Habits & Quests -->
+        <div id="drawer-quests" class="drawer-panel mt-4 hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold">Duolingo-Style Daily Quests — check off for XP &amp; radar boosts</span>
+            <span id="questSummary" class="rounded-lg px-2.5 py-1 font-extrabold" style="background: var(--chip-bg);">0 / 0 done</span>
+          </div>
+          <div id="questsContainer" class="grid grid-cols-1 gap-2.5 md:grid-cols-2"></div>
+          <form id="addQuestForm" class="flex flex-wrap gap-2 pt-2">
+            <input id="questTitleInput" type="text" required placeholder="New quest (e.g., 15m wall ball or hip mobility)..." class="boost-input min-w-[220px] flex-1 px-3 py-2 text-xs" />
+            <select id="questAxisInput" class="boost-input px-3 py-2 text-xs font-bold">
+              <option value="ice">On-Ice IQ</option>
+              <option value="deker">SuperDeker</option>
+              <option value="strength">Strength</option>
+              <option value="nutrition">Nutrition</option>
+              <option value="recovery">Sleep/Gut</option>
+              <option value="discipline">Discipline</option>
+            </select>
+            <input id="questXpInput" type="number" min="10" max="100" step="5" value="25" class="boost-input w-24 px-3 py-2 text-xs font-bold" />
+            <button type="submit" class="boost-accent-btn rounded-xl px-4 py-2 text-xs">+ Add Quest</button>
+          </form>
+        </div>
+
+        <!-- Drawer 3: Gut & Sleep Log -->
+        <div id="drawer-gut" class="drawer-panel mt-4 hidden grid-cols-1 gap-5 lg:grid-cols-12">
+          <form id="gutLogForm" class="space-y-3 lg:col-span-5">
+            <h3 class="text-sm font-black uppercase tracking-wider">Quick Gut &amp; Sleep Entry</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="gutScoreInput" class="block text-[11px] font-bold">Gut Comfort (1–5)</label>
+                <select id="gutScoreInput" class="boost-input mt-1 w-full px-3 py-2 text-xs font-bold">
+                  <option value="1">1 — Severe flare</option>
+                  <option value="2">2 — Bloated / uneasy</option>
+                  <option value="3" selected>3 — Mild / unsure</option>
+                  <option value="4">4 — Mostly calm</option>
+                  <option value="5">5 — Zero issues</option>
+                </select>
+              </div>
+              <div>
+                <label for="sleepHoursInput" class="block text-[11px] font-bold">Sleep Hours</label>
+                <input id="sleepHoursInput" type="number" step="0.5" min="0" max="14" value="7.5" class="boost-input mt-1 w-full px-3 py-2 text-xs font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="dinnerTimeInput" class="block text-[11px] font-bold">Dinner Timing</label>
+                <input id="dinnerTimeInput" type="text" placeholder="e.g. 6:45 PM" class="boost-input mt-1 w-full px-3 py-2 text-xs" />
+              </div>
+              <label class="flex cursor-pointer items-end gap-2 pb-2 text-xs font-bold">
+                <input id="phoneCurfewInput" type="checkbox" checked />
+                <span>Phone curfew met</span>
+              </label>
+            </div>
+            <div>
+              <label for="curfewNotesInput" class="block text-[11px] font-bold">Trigger / Curfew Notes</label>
+              <input id="curfewNotesInput" type="text" placeholder="e.g. dairy, late rink snack, charger across room" class="boost-input mt-1 w-full px-3 py-2 text-xs" />
+            </div>
+            <button type="submit" class="boost-accent-btn w-full rounded-xl py-2.5 text-xs">Save Log (+20 XP)</button>
+          </form>
+
+          <div class="space-y-3 lg:col-span-7">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black uppercase tracking-wider">Recent Trend Chart (Gut &amp; Sleep)</h3>
+              <span class="text-[11px]" style="color: var(--text-muted);">Last 8 logs</span>
+            </div>
+            <div class="rounded-2xl border border-[var(--panel-border)] p-3" style="background: var(--radar-bg);">
+              <svg id="gutChartSvg" viewBox="0 0 600 150" class="h-36 w-full"></svg>
+            </div>
+            <div id="gutLogsList" class="max-h-44 space-y-1.5 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Drawer 4: Radar & Backup -->
+        <div id="drawer-radar" class="drawer-panel mt-4 hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black uppercase tracking-wider">Baseline Scores &amp; Axis Weights</h3>
+              <p class="text-[11px]" style="color: var(--text-muted);">Tune Luka's starting point and how heavily each axis weights OVR.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportJsonBtn" type="button" class="rounded-xl border border-[var(--panel-border)] px-3 py-1.5 text-xs font-bold" style="background: var(--chip-bg);">Export JSON</button>
+              <label for="importJsonInput" class="cursor-pointer rounded-xl border border-[var(--panel-border)] px-3 py-1.5 text-xs font-bold" style="background: var(--chip-bg);">Import JSON</label>
+              <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+              <button id="resetAllBtn" type="button" class="rounded-xl bg-rose-700 px-3 py-1.5 text-xs font-extrabold text-white">Reset Defaults</button>
+            </div>
+          </div>
+          <div id="radarTuneGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <footer class="pb-2 text-center text-[11px]" style="color: var(--text-muted);">
+        Personal tracker for Luka Vranic — not medical advice. Share ongoing gut issues (since September) or sleep trouble with parents or a doctor.
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden rounded-2xl px-4 py-2.5 text-xs font-black shadow-2xl" style="background: var(--accent); color: var(--accent-ink);"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'boost_luka_vranic_v1';
+
+      const AXES = [
+        { key: 'ice', label: 'On-Ice IQ' },
+        { key: 'deker', label: 'SuperDeker' },
+        { key: 'strength', label: 'Strength' },
+        { key: 'nutrition', label: 'Nutrition' },
+        { key: 'recovery', label: 'Sleep/Gut' },
+        { key: 'discipline', label: 'Discipline' }
+      ];
+
+      function defaultState() {
+        return {
+          theme: 'orange',
+          avatar: { mode: 'preset', value: '🏒', ring: 'accent' },
+          activeDrawer: 'schedule',
+          xp: 120,
+          streak: 4,
+          lastBoostDate: null,
+          showBase: true,
+          showCurr: true,
+          showDelta: true,
+          sliders: {
+            ice: 70,
+            deker: 20,
+            strength: 45,
+            meals: 3,
+            hydration: 2.4,
+            windDown: 30
+          },
+          baseline: {
+            ice: 66,
+            deker: 58,
+            strength: 62,
+            nutrition: 48,
+            recovery: 45,
+            discipline: 54
+          },
+          weights: {
+            ice: 1.2,
+            deker: 1.0,
+            strength: 1.1,
+            nutrition: 1.0,
+            recovery: 1.2,
+            discipline: 1.0
+          },
+          schedule: [
+            { id: 's1', day: 'Mon', time: '5:30 PM', title: 'U18 AAA Practice', done: true },
+            { id: 's2', day: 'Tue', time: '4:00 PM', title: 'BOOST Gym + Mobility', done: false },
+            { id: 's3', day: 'Wed', time: '6:00 PM', title: 'U18 AAA Ice', done: false },
+            { id: 's4', day: 'Thu', time: '4:30 PM', title: 'SuperDeker + Shots', done: false },
+            { id: 's5', day: 'Fri', time: '5:00 PM', title: 'Light Flush Skate', done: false },
+            { id: 's6', day: 'Sat', time: '1:00 PM', title: 'U18 AAA Game', done: false },
+            { id: 's7', day: 'Sun', time: '10:00 AM', title: 'Recovery & Reset', done: false }
+          ],
+          quests: [
+            { id: 'q1', title: '20m D-zone gap & breakout film', axis: 'ice', xp: 30, done: true },
+            { id: 'q2', title: '15m SuperDeker quick-hands circuit', axis: 'deker', xp: 25, done: false },
+            { id: 'q3', title: 'Core & hip-flexor stability', axis: 'strength', xp: 25, done: false },
+            { id: 'q4', title: 'Hit 3+ calm nutrition meals', axis: 'nutrition', xp: 25, done: true },
+            { id: 'q5', title: 'Phone on charger 45m before bed', axis: 'discipline', xp: 35, done: false },
+            { id: 'q6', title: 'Log gut comfort & dinner timing', axis: 'recovery', xp: 20, done: false }
+          ],
+          gutLogs: [
+            { date: 'Dec 18', gut: 2, sleep: 6.0, dinner: '8:15 PM', curfew: false, notes: 'Late rink meal' },
+            { date: 'Dec 19', gut: 3, sleep: 6.5, dinner: '7:00 PM', curfew: false, notes: 'Scrolled in bed' },
+            { date: 'Dec 20', gut: 3, sleep: 7.0, dinner: '6:30 PM', curfew: true, notes: 'Mild bloating' },
+            { date: 'Dec 21', gut: 4, sleep: 7.5, dinner: '6:15 PM', curfew: true, notes: 'Calm morning' },
+            { date: 'Dec 22', gut: 3, sleep: 7.0, dinner: '6:45 PM', curfew: true, notes: 'Slightly tired' }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const def = defaultState();
+          return {
+            ...def,
+            ...parsed,
+            avatar: { ...def.avatar, ...(parsed.avatar || {}) },
+            sliders: { ...def.sliders, ...(parsed.sliders || {}) },
+            baseline: { ...def.baseline, ...(parsed.baseline || {}) },
+            weights: { ...def.weights, ...(parsed.weights || {}) }
+          };
+        } catch {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function clamp(n, min = 0, max = 100) {
+        return Math.max(min, Math.min(max, Number(n) || 0));
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden', 'toast-anim');
+        void el.offsetWidth;
+        el.classList.add('toast-anim');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 1850);
+      }
+
+      function addXp(amount, msg) {
+        state.xp += amount;
+        save();
+        showToast(msg || `+${amount} XP`);
+        renderHeader();
+      }
+
+      function computeCurrentScores() {
+        const s = state.sliders;
+        const latest = state.gutLogs[state.gutLogs.length - 1] || { gut: 3, sleep: 7, curfew: true };
+        const questBonus = {};
+        AXES.forEach(a => { questBonus[a.key] = 0; });
+        state.quests.forEach(q => {
+          if (q.done) questBonus[q.axis] = (questBonus[q.axis] || 0) + 4;
+        });
+
+        const base = state.baseline;
+        return {
+          ice: clamp(base.ice * 0.45 + (s.ice / 120) * 55 + questBonus.ice),
+          deker: clamp(base.deker * 0.45 + (s.deker / 45) * 55 + questBonus.deker),
+          strength: clamp(base.strength * 0.45 + (s.strength / 90) * 55 + questBonus.strength),
+          nutrition: clamp(base.nutrition * 0.4 + ((s.meals / 5) * 35 + (s.hydration / 3.5) * 25) + questBonus.nutrition),
+          recovery: clamp(base.recovery * 0.35 + ((latest.gut / 5) * 35 + (clamp(latest.sleep / 8.5, 0, 1.15) * 30)) + questBonus.recovery),
+          discipline: clamp(base.discipline * 0.4 + (s.windDown / 60) * 40 + (latest.curfew ? 20 : 0) + questBonus.discipline)
+        };
+      }
+
+      function applyTheme() {
+        const theme = state.theme === 'plum' ? 'plum' : 'orange';
+        document.body.setAttribute('data-theme', theme);
+        document.getElementById('themeLabel').textContent = theme === 'plum' ? 'Plum & Cream' : 'Boost Orange';
+      }
+
+      function renderHeader() {
+        const xp = Math.max(0, Number(state.xp) || 0);
+        const level = Math.floor(xp / 150) + 1;
+        const xpInLevel = xp % 150;
+        const xpPct = Math.round((xpInLevel / 150) * 100);
+
+        document.getElementById('hdrStreak').textContent = String(state.streak || 0);
+        document.getElementById('hdrXp').textContent = String(xp);
+        document.getElementById('hdrLevel').textContent = String(level);
+
+        document.getElementById('statXpPct').textContent = `${xpPct}%`;
+        document.getElementById('statXpBar').style.width = `${xpPct}%`;
+        document.getElementById('statXpSub').textContent = `${xpInLevel} / 150 XP to next level`;
+
+        const strip = document.getElementById('headerScheduleStrip');
+        if (strip) {
+          strip.innerHTML = '';
+          state.schedule.slice(0, 7).forEach(block => {
+            const pill = document.createElement('span');
+            pill.className = `shrink-0 rounded-lg border border-[var(--panel-border)] px-2.5 py-1 font-bold ${block.done ? 'opacity-60 line-through' : ''}`;
+            pill.style.background = 'var(--chip-bg)';
+            pill.textContent = `${block.day} ${block.time ? '· ' + block.time : ''} · ${block.title}`;
+            strip.appendChild(pill);
+          });
+        }
+      }
+
+      const AVATAR_PRESETS = ['🏒', '🦉', '⚡', '🛡️', '🎯', '🔥', '❄️', '👑', '🧠', '🏋️', '🦅', '⭐'];
+
+      function renderAvatar() {
+        const av = state.avatar || { mode: 'preset', value: '🏒', ring: 'accent' };
+        const renderInner = (el, sizeClass) => {
+          if (av.mode === 'image' && av.value) {
+            el.innerHTML = `<img src="${esc(av.value)}" alt="Avatar" class="h-full w-full rounded-full object-cover" />`;
+          } else {
+            el.innerHTML = `<span class="flex h-full w-full items-center justify-center rounded-full ${sizeClass}">${esc(av.value || '🏒')}</span>`;
+          }
+        };
+        const btn = document.getElementById('avatarTriggerBtn');
+        const preview = document.getElementById('avatarPreviewFrame');
+        btn.dataset.ring = av.ring || 'accent';
+        preview.dataset.ring = av.ring || 'accent';
+        renderInner(document.getElementById('avatarContent'), 'text-2xl');
+        renderInner(document.getElementById('avatarPreviewContent'), 'text-3xl');
+
+        const grid = document.getElementById('avatarPresetGrid');
+        grid.innerHTML = '';
+        AVATAR_PRESETS.forEach(emoji => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          const active = av.mode === 'preset' && av.value === emoji;
+          b.className = 'flex h-10 w-10 items-center justify-center rounded-xl border text-xl transition';
+          b.style.background = active ? 'var(--accent)' : 'var(--chip-bg)';
+          b.style.borderColor = active ? 'var(--accent)' : 'var(--panel-border)';
+          b.textContent = emoji;
+          b.addEventListener('click', () => {
+            state.avatar = { ...state.avatar, mode: 'preset', value: emoji };
+            save();
+            renderAvatar();
+          });
+          grid.appendChild(b);
+        });
+      }
+
+      function renderSliders() {
+        const s = state.sliders;
+        document.getElementById('slIce').value = s.ice;
+        document.getElementById('slDeker').value = s.deker;
+        document.getElementById('slStrength').value = s.strength;
+        document.getElementById('slMeals').value = s.meals;
+        document.getElementById('slHydration').value = s.hydration;
+        document.getElementById('slWindDown').value = s.windDown;
+
+        document.getElementById('valIce').textContent = `${s.ice} min`;
+        document.getElementById('valDeker').textContent = `${s.deker} min`;
+        document.getElementById('valStrength').textContent = `${s.strength} min`;
+        document.getElementById('valMeals').textContent = `${s.meals} / 5`;
+        document.getElementById('valHydration').textContent = `${Number(s.hydration).toFixed(1)} L`;
+        document.getElementById('valWindDown').textContent = `${s.windDown} min`;
+
+        const habitPct = Math.round((
+          clamp(s.ice / 90) +
+          clamp(s.deker / 30) +
+          clamp(s.strength / 60) +
+          clamp(s.meals / 5) +
+          clamp(s.hydration / 3) +
+          clamp(s.windDown / 45)
+        ) / 6 * 100);
+        document.getElementById('habitsScorePill').textContent = `${habitPct}%`;
+      }
+
+      function polar(cx, cy, r, deg) {
+        const rad = ((deg - 90) * Math.PI) / 180;
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      function pointsStr(pts) {
+        return pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      }
+
+      function renderRadar() {
+        const current = computeCurrentScores();
+        const svg = document.getElementById('radarSvg');
+        const cx = 210, cy = 180, maxR = 112;
+        const styles = getComputedStyle(document.body);
+        const gridColor = styles.getPropertyValue('--radar-grid').trim();
+        const textColor = styles.getPropertyValue('--text-main').trim();
+        const accent = styles.getPropertyValue('--accent').trim();
+
+        let out = '';
+        [0.25, 0.5, 0.75, 1].forEach(f => {
+          const pts = AXES.map((_, i) => polar(cx, cy, maxR * f, i * 60));
+          out += `<polygon points="${pointsStr(pts)}" fill="none" stroke="${gridColor}" stroke-width="${f === 1 ? 1.6 : 1}" />`;
+        });
+
+        AXES.forEach((ax, i) => {
+          const deg = i * 60;
+          const edge = polar(cx, cy, maxR, deg);
+          out += `<line x1="${cx}" y1="${cy}" x2="${edge.x.toFixed(1)}" y2="${edge.y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" />`;
+
+          const lp = polar(cx, cy, maxR + 34, deg);
+          const anchor = Math.abs(lp.x - cx) < 14 ? 'middle' : (lp.x > cx ? 'start' : 'end');
+          const delta = Math.round(current[ax.key] - state.baseline[ax.key]);
+
+          out += `<g class="hex-axis cursor-pointer" data-key="${ax.key}">
+            <text x="${lp.x.toFixed(1)}" y="${lp.y.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="${textColor}" font-size="11.5" font-weight="800">${ax.label}</text>
+            ${state.showDelta ? `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 14).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="${accent}" font-size="10.5" font-weight="900">${delta >= 0 ? '+' : ''}${delta}</text>` : ''}
+          </g>`;
+        });
+
+        if (state.showBase) {
+          const basePts = AXES.map((ax, i) => polar(cx, cy, maxR * (clamp(state.baseline[ax.key]) / 100), i * 60));
+          out += `<polygon points="${pointsStr(basePts)}" fill="rgba(255,255,255,0.08)" stroke="${textColor}" stroke-opacity="0.65" stroke-width="1.8" stroke-dasharray="5 4" />`;
+        }
+
+        if (state.showCurr) {
+          const curPts = AXES.map((ax, i) => polar(cx, cy, maxR * (clamp(current[ax.key]) / 100), i * 60));
+          out += `<polygon points="${pointsStr(curPts)}" fill="${accent}" fill-opacity="0.34" stroke="${accent}" stroke-width="3" stroke-linejoin="round" />`;
+          curPts.forEach((pt, i) => {
+            const ax = AXES[i];
+            out += `<circle class="hex-axis cursor-pointer" data-key="${ax.key}" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5.5" fill="${textColor}" stroke="${accent}" stroke-width="2" />`;
+          });
+        }
+
+        svg.innerHTML = out;
+
+        // Weighted OVR + Strongest/Lowest
+        let wSum = 0, wTotal = 0, bSum = 0, best = null, worst = null;
+        AXES.forEach(ax => {
+          const c = current[ax.key];
+          const b = clamp(state.baseline[ax.key]);
+          const w = Number(state.weights[ax.key]) || 1;
+          wSum += c * w;
+          wTotal += w;
+          bSum += b;
+          if (!best || c > best.val) best = { label: ax.label, val: c };
+          if (!worst || c < worst.val) worst = { label: ax.label, val: c };
+        });
+
+        const ovr = wSum / (wTotal || 1);
+        const baseAvg = bSum / AXES.length;
+        const diff = ovr - baseAvg;
+        document.getElementById('ovrScore').textContent = ovr.toFixed(1);
+        document.getElementById('ovrDelta').textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)}`;
+        document.getElementById('strongestPill').textContent = best ? `${best.label} (${best.val.toFixed(0)})` : '—';
+        document.getElementById('lowestPill').textContent = worst ? `${worst.label} (${worst.val.toFixed(0)})` : '—';
+
+        const box = document.getElementById('axisInspectBox');
+        svg.querySelectorAll('.hex-axis').forEach(el => {
+          const inspect = () => {
+            const ax = AXES.find(a => a.key === el.dataset.key);
+            if (!ax) return;
+            const b = clamp(state.baseline[ax.key]);
+            const c = current[ax.key];
+            const d = c - b;
+            box.innerHTML = `<strong>${ax.label}</strong>: Baseline <strong>${b.toFixed(0)}</strong> → Current <strong>${c.toFixed(0)}</strong> (<span style="color:${accent};font-weight:900;">${d >= 0 ? '+' : ''}${d.toFixed(0)}</span>)`;
+          };
+          el.addEventListener('mouseenter', inspect);
+          el.addEventListener('click', inspect);
+        });
+      }
+
+      function renderRightStats() {
+        const latest = state.gutLogs[state.gutLogs.length - 1] || { gut: 3, sleep: 7, curfew: true, notes: '' };
+        const gutPct = clamp((latest.gut / 5) * 100);
+        document.getElementById('statGutBadge').textContent = `${latest.gut} / 5`;
+        document.getElementById('statGutBar').style.width = `${gutPct}%`;
+        document.getElementById('statGutNote').textContent = latest.notes ? `Latest: ${latest.notes}` : 'No trigger notes logged';
+
+        const sleepPct = clamp((latest.sleep / 9) * 100);
+        document.getElementById('statSleepBadge').textContent = `${Number(latest.sleep).toFixed(1)} h`;
+        document.getElementById('statSleepBar').style.width = `${sleepPct}%`;
+
+        const curfewHits = state.gutLogs.filter(g => g.curfew).length;
+        const rate = state.gutLogs.length ? Math.round((curfewHits / state.gutLogs.length) * 100) : 0;
+        document.getElementById('statPhoneBadge').textContent = latest.curfew ? 'ON' : 'MISSED';
+        document.getElementById('statPhoneNote').textContent = `7-day curfew hit rate: ${rate}%`;
+      }
+
+      function renderSchedule() {
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const grid = document.getElementById('scheduleGrid');
+        grid.innerHTML = '';
+        days.forEach(day => {
+          const col = document.createElement('div');
+          col.className = 'boost-panel p-3';
+          col.innerHTML = `<div class="mb-2 text-xs font-black uppercase tracking-wider">${day}</div><div class="space-y-2"></div>`;
+          const box = col.querySelector('div:last-child');
+          state.schedule.filter(b => b.day === day).forEach(b => {
+            const card = document.createElement('div');
+            card.className = `flex items-start justify-between gap-1 rounded-xl border border-[var(--panel-border)] p-2 text-xs ${b.done ? 'opacity-65' : ''}`;
+            card.style.background = 'var(--chip-bg)';
+            card.innerHTML = `
+              <button type="button" class="text-left ${b.done ? 'line-through' : ''}">
+                <div class="text-[10px] font-bold opacity-80">${esc(b.time || 'Slot')}</div>
+                <div class="font-extrabold">${esc(b.title)}</div>
+              </button>
+              <button type="button" class="del text-[11px] font-bold opacity-70 hover:opacity-100">✕</button>
+            `;
+            card.querySelector('button:first-child').addEventListener('click', () => {
+              b.done = !b.done;
+              save();
+              if (b.done) addXp(15, '+15 XP • Block complete');
+              renderSchedule();
+              renderHeader();
+            });
+            card.querySelector('.del').addEventListener('click', () => {
+              state.schedule = state.schedule.filter(x => x.id !== b.id);
+              save();
+              renderSchedule();
+              renderHeader();
+            });
+            box.appendChild(card);
+          });
+          grid.appendChild(col);
+        });
+      }
+
+      function renderQuests() {
+        const container = document.getElementById('questsContainer');
+        container.innerHTML = '';
+        const done = state.quests.filter(q => q.done).length;
+        document.getElementById('questSummary').textContent = `${done} / ${state.quests.length} done`;
+
+        state.quests.forEach(q => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex items-center justify-between gap-3 rounded-xl border border-[var(--panel-border)] px-3.5 py-2.5 text-left text-xs ${q.done ? 'opacity-75' : ''}`;
+          btn.style.background = 'var(--chip-bg)';
+          btn.innerHTML = `
+            <span class="flex items-center gap-2.5 font-bold ${q.done ? 'line-through' : ''}">
+              <span class="flex h-5 w-5 items-center justify-center rounded-md border border-[var(--panel-border)] text-[11px] font-black" style="${q.done ? 'background:var(--accent);color:var(--accent-ink);' : ''}">${q.done ? '✓' : ''}</span>
+              ${esc(q.title)}
+            </span>
+            <span class="rounded-md px-2 py-0.5 text-[11px] font-black" style="background:var(--accent);color:var(--accent-ink);">+${q.xp} XP</span>
+          `;
+          btn.addEventListener('click', () => {
+            q.done = !q.done;
+            save();
+            if (q.done) addXp(q.xp, `+${q.xp} XP • Quest done`);
+            renderQuests();
+            renderRadar();
+            renderHeader();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderGutLogs() {
+        const logs = state.gutLogs.slice(-8);
+        const svg = document.getElementById('gutChartSvg');
+        const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+        const text = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+
+        if (!logs.length) {
+          svg.innerHTML = '';
+        } else {
+          const w = 600, h = 150, pad = 26;
+          const stepX = logs.length === 1 ? 0 : (w - pad * 2) / (logs.length - 1);
+          const gutPts = logs.map((l, i) => `${(pad + i * stepX).toFixed(1)},${(h - pad - ((l.gut - 1) / 4) * (h - pad * 2)).toFixed(1)}`).join(' ');
+          const sleepPts = logs.map((l, i) => `${(pad + i * stepX).toFixed(1)},${(h - pad - (clamp(l.sleep / 10)) * (h - pad * 2)).toFixed(1)}`).join(' ');
+          svg.innerHTML = `
+            <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="${text}" stroke-opacity="0.2" />
+            <polyline fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round" points="${gutPts}" />
+            <polyline fill="none" stroke="${text}" stroke-width="2" stroke-dasharray="5 4" stroke-opacity="0.75" points="${sleepPts}" />
+            <text x="${pad}" y="16" fill="${accent}" font-size="11" font-weight="800">● Gut (1-5)</text>
+            <text x="115" y="16" fill="${text}" font-size="11" font-weight="700">-- Sleep (0-10h)</text>
+          `;
+        }
+
+        const list = document.getElementById('gutLogsList');
+        list.innerHTML = '';
+        [...state.gutLogs].reverse().forEach(l => {
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--panel-border)] px-3 py-2';
+          row.style.background = 'var(--chip-bg)';
+          row.innerHTML = `
+            <span><strong>${esc(l.date)}</strong> • Gut <strong>${l.gut}/5</strong> • Sleep <strong>${l.sleep}h</strong> • Dinner ${esc(l.dinner || '—')}</span>
+            <span class="font-bold">${l.curfew ? 'Curfew ✓' : 'Late phone'} • ${esc(l.notes || '')}</span>
+          `;
+          list.appendChild(row);
+        });
+      }
+
+      function renderRadarTune() {
+        const grid = document.getElementById('radarTuneGrid');
+        grid.innerHTML = '';
+        AXES.forEach(ax => {
+          const card = document.createElement('div');
+          card.className = 'boost-panel space-y-2 p-3.5 text-xs';
+          card.innerHTML = `
+            <div class="font-black">${ax.label}</div>
+            <div class="flex items-center justify-between gap-2">
+              <label>Baseline: <strong class="b-val">${state.baseline[ax.key]}</strong></label>
+              <input type="range" min="10" max="95" value="${state.baseline[ax.key]}" class="boost-slider w-36 b-range" />
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <label>Weight: <strong class="w-val">${Number(state.weights[ax.key]).toFixed(1)}x</strong></label>
+              <input type="range" min="0.5" max="2.0" step="0.1" value="${state.weights[ax.key]}" class="boost-slider w-36 w-range" />
+            </div>
+          `;
+          card.querySelector('.b-range').addEventListener('input', (e) => {
+            state.baseline[ax.key] = Number(e.target.value);
+            card.querySelector('.b-val').textContent = e.target.value;
+            save();
+            renderRadar();
+          });
+          card.querySelector('.w-range').addEventListener('input', (e) => {
+            state.weights[ax.key] = Number(e.target.value);
+            card.querySelector('.w-val').textContent = `${Number(e.target.value).toFixed(1)}x`;
+            save();
+            renderRadar();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function switchDrawer(name) {
+        state.activeDrawer = name;
+        save();
+        document.querySelectorAll('.drawer-tab').forEach(btn => {
+          const active = btn.dataset.drawer === name;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.className = active
+            ? 'drawer-tab boost-accent-btn rounded-xl px-4 py-2 text-xs'
+            : 'drawer-tab rounded-xl border border-[var(--panel-border)] px-4 py-2 text-xs font-bold';
+          btn.style.background = active ? '' : 'var(--chip-bg)';
+        });
+        document.querySelectorAll('.drawer-panel').forEach(p => {
+          const match = p.id === `drawer-${name}`;
+          p.classList.toggle('hidden', !match);
+          if (p.id === 'drawer-gut') {
+            p.classList.toggle('grid', match);
+          }
+        });
+      }
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderAvatar();
+        document.getElementById('toggleBase').checked = state.showBase;
+        document.getElementById('toggleCurr').checked = state.showCurr;
+        document.getElementById('toggleDelta').checked = state.showDelta;
+        renderHeader();
+        renderSliders();
+        renderRadar();
+        renderRightStats();
+        renderSchedule();
+        renderQuests();
+        renderGutLogs();
+        renderRadarTune();
+        switchDrawer(state.activeDrawer || 'schedule');
+      }
+
+      // Event Listeners
+      const avatarModal = document.getElementById('avatarModal');
+      document.getElementById('avatarTriggerBtn').addEventListener('click', () => {
+        renderAvatar();
+        avatarModal.classList.remove('hidden');
+        avatarModal.classList.add('flex');
+      });
+      document.getElementById('closeAvatarModalBtn').addEventListener('click', () => {
+        avatarModal.classList.add('hidden');
+        avatarModal.classList.remove('flex');
+      });
+      avatarModal.addEventListener('click', (e) => {
+        if (e.target === avatarModal) {
+          avatarModal.classList.add('hidden');
+          avatarModal.classList.remove('flex');
+        }
+      });
+      document.getElementById('avatarFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.avatar = { ...state.avatar, mode: 'image', value: String(reader.result || '') };
+          save();
+          renderAvatar();
+          showToast('Avatar photo updated');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+      document.querySelectorAll('[data-ring-choice]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.avatar = { ...state.avatar, ring: btn.dataset.ringChoice };
+          save();
+          renderAvatar();
+        });
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'orange' ? 'plum' : 'orange';
+        save();
+        renderAll();
+      });
+
+      document.querySelectorAll('#slidersContainer input[type="range"]').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const key = e.target.dataset.key;
+          state.sliders[key] = Number(e.target.value);
+          save();
+          renderSliders();
+          renderRadar();
+        });
+      });
+
+      document.getElementById('syncSlidersBtn').addEventListener('click', () => {
+        renderRadar();
+        showToast('Radar synced');
+      });
+
+      document.getElementById('completeBoostBtn').addEventListener('click', () => {
+        const today = new Date().toISOString().slice(0, 10);
+        if (state.lastBoostDate !== today) {
+          state.lastBoostDate = today;
+          state.streak += 1;
+        }
+        AXES.forEach(ax => {
+          state.baseline[ax.key] = clamp(state.baseline[ax.key] + 1);
+        });
+        save();
+        addXp(50, '+50 XP • Today\'s BOOST complete!');
+        document.getElementById('boostStatusMsg').textContent = `Completed ${today}`;
+        renderRadar();
+        renderRadarTune();
+      });
+
+      document.getElementById('toggleBase').addEventListener('change', e => { state.showBase = e.target.checked; save(); renderRadar(); });
+      document.getElementById('toggleCurr').addEventListener('change', e => { state.showCurr = e.target.checked; save(); renderRadar(); });
+      document.getElementById('toggleDelta').addEventListener('change', e => { state.showDelta = e.target.checked; save(); renderRadar(); });
+
+      document.querySelectorAll('.drawer-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchDrawer(btn.dataset.drawer));
+      });
+
+      document.getElementById('addBlockForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const title = document.getElementById('blkTitle').value.trim();
+        if (!title) return;
+        state.schedule.push({
+          id: 's_' + Date.now(),
+          day: document.getElementById('blkDay').value,
+          time: document.getElementById('blkTime').value.trim() || 'TBA',
+          title,
+          done: false
+        });
+        document.getElementById('blkTitle').value = '';
+        document.getElementById('blkTime').value = '';
+        save();
+        renderSchedule();
+        renderHeader();
+      });
+
+      function parseScheduleText(text) {
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const added = [];
+        text.split(/\r?\n/).forEach((raw, idx) => {
+          const line = raw.trim();
+          if (!line) return;
+          if (line.includes('|')) {
+            const parts = line.split('|').map(p => p.trim());
+            const day = dayNames.find(d => d.toLowerCase() === (parts[0] || '').slice(0, 3).toLowerCase()) || 'Mon';
+            const time = parts[1] || 'TBA';
+            const title = parts.slice(2).join(' | ') || parts[1] || 'Session';
+            added.push({ id: 'imp_' + Date.now() + '_' + idx, day, time, title, done: false });
+          } else {
+            const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+            if (cols.length >= 2) {
+              const day = dayNames.find(d => d.toLowerCase() === (cols[0] || '').slice(0, 3).toLowerCase()) || 'Mon';
+              added.push({ id: 'imp_' + Date.now() + '_' + idx, day, time: cols[1] || 'TBA', title: cols[2] || cols[1], done: false });
+            }
+          }
+        });
+        return added;
+      }
+
+      function parseIcsSchedule(icsText) {
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const blocks = icsText.split(/BEGIN:VEVENT/i).slice(1);
+        const added = [];
+        blocks.forEach((blk, idx) => {
+          const summaryMatch = blk.match(/SUMMARY[^:]*:([^\r\n]+)/i);
+          const dtMatch = blk.match(/DTSTART[^:]*:([^\r\n]+)/i);
+          const summary = summaryMatch ? summaryMatch[1].trim() : 'Calendar Block';
+          let day = 'Mon';
+          let time = 'TBA';
+          if (dtMatch) {
+            const raw = dtMatch[1].trim();
+            const m = raw.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
+            if (m) {
+              const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0));
+              if (!Number.isNaN(dt.getTime())) day = dayNames[dt.getDay()];
+              if (m[4]) {
+                const hr = Number(m[4]);
+                const min = m[5];
+                const ampm = hr >= 12 ? 'PM' : 'AM';
+                const h12 = hr % 12 || 12;
+                time = `${h12}:${min} ${ampm}`;
+              }
+            }
+          }
+          added.push({ id: 'ics_' + Date.now() + '_' + idx, day, time, title: summary, done: false });
+        });
+        return added;
+      }
+
+      document.getElementById('toggleQuickPasteBtn').addEventListener('click', () => {
+        document.getElementById('schedulePasteBox').classList.toggle('hidden');
+      });
+
+      document.getElementById('applyPasteScheduleBtn').addEventListener('click', () => {
+        const text = document.getElementById('schedulePasteArea').value;
+        const imported = parseScheduleText(text);
+        if (!imported.length) {
+          showToast('No schedule lines found');
+          return;
+        }
+        state.schedule.push(...imported);
+        document.getElementById('schedulePasteArea').value = '';
+        save();
+        renderSchedule();
+        renderHeader();
+        showToast(`Imported ${imported.length} block(s)`);
+      });
+
+      document.getElementById('scheduleImportInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || '');
+          const imported = file.name.toLowerCase().endsWith('.ics') || content.includes('BEGIN:VCALENDAR')
+            ? parseIcsSchedule(content)
+            : parseScheduleText(content);
+          if (!imported.length) {
+            showToast('Could not parse calendar file');
+            return;
+          }
+          state.schedule.push(...imported);
+          save();
+          renderSchedule();
+          renderHeader();
+          showToast(`Imported ${imported.length} event(s)`);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        state = defaultState();
+        save();
+        renderAll();
+        showToast('Reset to defaults');
+      });
+
+      document.getElementById('addQuestForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const titleInput = document.getElementById('questTitleInput');
+        const title = titleInput.value.trim();
+        if (!title) return;
+        const axis = document.getElementById('questAxisInput').value || 'ice';
+        const xp = Math.max(5, Math.min(250, Number(document.getElementById('questXpInput').value) || 25));
+        state.quests.push({
+          id: 'q_' + Date.now(),
+          title,
+          axis,
+          xp,
+          done: false
+        });
+        titleInput.value = '';
+        save();
+        renderQuests();
+        showToast('Quest added');
+      });
+
+      document.getElementById('gutLogForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const gut = clamp(Number(document.getElementById('gutScoreInput').value) || 3, 1, 5);
+        const sleep = clamp(Number(document.getElementById('sleepHoursInput').value) || 7, 0, 14);
+        const dinner = document.getElementById('dinnerTimeInput').value.trim();
+        const curfew = document.getElementById('phoneCurfewInput').checked;
+        const notes = document.getElementById('curfewNotesInput').value.trim();
+        const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+        state.gutLogs.push({ date, gut, sleep, dinner, curfew, notes });
+        document.getElementById('curfewNotesInput').value = '';
+        save();
+        renderRightStats();
+        renderGutLogs();
+        renderRadar();
+        addXp(20, '+20 XP • Gut & sleep logged');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `boost-profile-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Exported JSON backup');
+        } catch {
+          showToast('Export failed');
+        }
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const def = defaultState();
+            state = {
+              ...def,
+              ...parsed,
+              avatar: { ...def.avatar, ...(parsed.avatar || {}) },
+              sliders: { ...def.sliders, ...(parsed.sliders || {}) },
+              baseline: { ...def.baseline, ...(parsed.baseline || {}) },
+              weights: { ...def.weights, ...(parsed.weights || {}) }
+            };
+            save();
+            renderAll();
+            showToast('Imported JSON backup');
+          } catch {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
